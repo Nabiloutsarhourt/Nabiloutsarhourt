@@ -4,7 +4,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, FONTS } from '../../src/constants/theme';
 import { apiFetch } from '../../src/utils/api';
-import { Feather } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 
 export default function SearchInterpreters() {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function SearchInterpreters() {
     const stars = [];
     for (let i = 1; i <= 5; i++) {
       stars.push(
-        <Feather key={i} name="star" size={14} color={i <= Math.round(rating) ? COLORS.accentPremium : COLORS.border} />
+        <Ionicons key={i} name={i <= Math.round(rating) ? 'star' : 'star-outline'} size={14} color={COLORS.accentPremium} />
       );
     }
     return stars;

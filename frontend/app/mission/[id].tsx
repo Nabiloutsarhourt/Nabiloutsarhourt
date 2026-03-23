@@ -16,6 +16,7 @@ export default function MissionDetail() {
   const [loading, setLoading] = useState(true);
   const [responseMsg, setResponseMsg] = useState('');
   const [sending, setSending] = useState(false);
+  const [hasResponded, setHasResponded] = useState(false);
 
   useEffect(() => { load(); }, [id]);
 
@@ -27,6 +28,11 @@ export default function MissionDetail() {
       ]);
       setMission(m);
       setResponses(r);
+      // Check if current interpreter already responded
+      if (user?.role === 'interpreter') {
+        const alreadyResponded = r.some((resp: any) => resp.interpreter_id === user.id);
+        setHasResponded(alreadyResponded);
+      }
     } catch (err: any) { Alert.alert('Erreur', err.message); }
     finally { setLoading(false); }
   };
@@ -116,7 +122,7 @@ export default function MissionDetail() {
         </View>
 
         {/* Interpreter response form */}
-        {!isClient && mission.status === 'open' && (
+        {!isClient && mission.status === 'open' && !hasResponded && (
           <View style={styles.responseForm}>
             <Text style={styles.sectionLabel}>RÉPONDRE À CETTE MISSION</Text>
             <TextInput
@@ -139,6 +145,13 @@ export default function MissionDetail() {
             >
               {sending ? <ActivityIndicator color={COLORS.textInverse} /> : <Text style={styles.respondBtnText}>Envoyer ma réponse</Text>}
             </TouchableOpacity>
+          </View>
+        )}
+
+        {!isClient && hasResponded && (
+          <View style={styles.respondedBanner}>
+            <Feather name="check-circle" size={20} color={COLORS.success} />
+            <Text style={styles.respondedText}>Vous avez déjà répondu à cette mission</Text>
           </View>
         )}
 
@@ -207,6 +220,8 @@ const styles = StyleSheet.create({
   contactBtn: { backgroundColor: COLORS.primary, width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
   responseMessage: { fontFamily: FONTS.body, fontSize: 14, color: COLORS.textPrimary, lineHeight: 22, marginBottom: 12 },
   viewProfile: { fontFamily: FONTS.bodySemiBold, fontSize: 13, color: COLORS.primary },
+  respondedBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#E8F5E9', borderRadius: 8, padding: 16, marginBottom: 24 },
+  respondedText: { fontFamily: FONTS.bodySemiBold, fontSize: 14, color: COLORS.success, flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorText: { fontFamily: FONTS.body, fontSize: 16, color: COLORS.textSecondary },
 });

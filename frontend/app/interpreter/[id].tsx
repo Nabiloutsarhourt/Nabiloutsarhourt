@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, FONTS } from '../../src/constants/theme';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { apiFetch } from '../../src/utils/api';
-import { Feather } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 
 export default function InterpreterDetail() {
   const router = useRouter();
@@ -39,7 +39,7 @@ export default function InterpreterDetail() {
   const renderStars = (rating: number) => {
     const stars = [];
     for (let i = 1; i <= 5; i++) {
-      stars.push(<Feather key={i} name="star" size={16} color={i <= Math.round(rating) ? COLORS.accentPremium : COLORS.border} />);
+      stars.push(<Ionicons key={i} name={i <= Math.round(rating) ? 'star' : 'star-outline'} size={16} color={COLORS.accentPremium} />);
     }
     return stars;
   };

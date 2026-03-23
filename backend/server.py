@@ -386,9 +386,12 @@ async def get_interpreters(
     query["subscription_plan"] = {"$ne": "none"}
     
     profiles = await db.interpreter_profiles.find(query, {"_id": 0}).sort([
-        ("subscription_plan", -1),  # Premium first
         ("rating_avg", -1)
     ]).to_list(100)
+    
+    # Sort by plan priority: premium > pro > basic
+    plan_order = {"premium": 3, "pro": 2, "basic": 1, "none": 0}
+    profiles.sort(key=lambda p: plan_order.get(p.get("subscription_plan", "none"), 0), reverse=True)
     
     result = []
     for p in profiles:
