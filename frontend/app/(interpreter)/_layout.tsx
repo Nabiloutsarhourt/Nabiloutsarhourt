@@ -1,0 +1,60 @@
+import { Tabs } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
+import { COLORS, FONTS } from '../../src/constants/theme';
+
+export default function InterpreterLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textSecondary,
+        tabBarStyle: {
+          backgroundColor: COLORS.surface,
+          borderTopColor: COLORS.border,
+          borderTopWidth: 1,
+          height: 85,
+          paddingBottom: 28,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontFamily: FONTS.bodyMedium,
+          fontSize: 11,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Missions',
+          tabBarIcon: ({ color, size }) => <Feather name="briefcase" size={size} color={color} />,
+          tabBarTestID: 'interp-tab-missions',
+        }}
+      />
+      <Tabs.Screen
+        name="my-responses"
+        options={{
+          title: 'Mes réponses',
+          tabBarIcon: ({ color, size }) => <Feather name="check-circle" size={size} color={color} />,
+          tabBarTestID: 'interp-tab-responses',
+        }}
+      />
+      <Tabs.Screen
+        name="chat"
+        options={{
+          title: 'Messages',
+          tabBarIcon: ({ color, size }) => <Feather name="message-circle" size={size} color={color} />,
+          tabBarTestID: 'interp-tab-chat',
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profil',
+          tabBarIcon: ({ color, size }) => <Feather name="user" size={size} color={color} />,
+          tabBarTestID: 'interp-tab-profile',
+        }}
+      />
+    </Tabs>
+  );
+}
