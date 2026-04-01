@@ -16,10 +16,11 @@ export default function InterpreterHome() {
   const [profile, setProfile] = useState<any>(null);
 
   const load = async () => {
+    if (!user?.id) return;
     try {
       const [missionsData, profileData] = await Promise.all([
         apiFetch('/api/missions?status=open'),
-        apiFetch(`/api/interpreters/${user?.id}`).catch(() => null),
+        apiFetch(`/api/interpreters/${user.id}`).catch(() => null),
       ]);
       setMissions(missionsData);
       setProfile(profileData);
@@ -27,7 +28,7 @@ export default function InterpreterHome() {
     finally { setLoading(false); setRefreshing(false); }
   };
 
-  useFocusEffect(useCallback(() => { load(); }, []));
+  useFocusEffect(useCallback(() => { load(); }, [user?.id]));
 
   const needsSub = !profile || profile.subscription_plan === 'none';
 

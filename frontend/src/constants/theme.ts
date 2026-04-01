@@ -54,7 +54,7 @@ export const SERVICE_TYPES = [
   { id: 'interpretation', label: 'Interprétariat', icon: 'mic' },
   { id: 'guide', label: 'Guide touristique', icon: 'map' },
   { id: 'formateur', label: 'Formateur linguistique', icon: 'book-open' },
-  { id: 'lsf', label: 'Langue des Signes (LSF)', icon: 'hand' },
+  { id: 'lsf', label: 'Langue des Signes (LSF)', icon: 'users' },
 ];
 
 export const SPECIALTIES = [

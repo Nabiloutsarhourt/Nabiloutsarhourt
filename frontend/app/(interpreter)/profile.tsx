@@ -15,9 +15,10 @@ export default function InterpreterProfile() {
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
+    if (!user?.id) return;
     try {
       const [p, s] = await Promise.all([
-        apiFetch(`/api/interpreters/${user?.id}`).catch(() => null),
+        apiFetch(`/api/interpreters/${user.id}`).catch(() => null),
         apiFetch('/api/stats/interpreter').catch(() => null),
       ]);
       setProfile(p);
@@ -26,7 +27,7 @@ export default function InterpreterProfile() {
     finally { setLoading(false); }
   };
 
-  useFocusEffect(useCallback(() => { load(); }, []));
+  useFocusEffect(useCallback(() => { load(); }, [user?.id]));
 
   const handleLogout = () => {
     Alert.alert('Déconnexion', 'Voulez-vous vous déconnecter ?', [
