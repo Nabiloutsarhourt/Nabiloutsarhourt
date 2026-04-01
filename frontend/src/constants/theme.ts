@@ -45,14 +45,32 @@ export const LANGUAGES = [
   'Français', 'Anglais', 'Espagnol', 'Allemand', 'Italien',
   'Portugais', 'Arabe', 'Chinois', 'Japonais', 'Russe',
   'Turc', 'Polonais', 'Néerlandais', 'Coréen', 'Hindi',
+  'LSF (Langue des Signes)',
+];
+
+export const SERVICE_TYPES = [
+  { id: 'traduction', label: 'Traduction standard', icon: 'file-text' },
+  { id: 'assermentee', label: 'Traduction assermentée', icon: 'shield' },
+  { id: 'interpretation', label: 'Interprétariat', icon: 'mic' },
+  { id: 'guide', label: 'Guide touristique', icon: 'map' },
+  { id: 'formateur', label: 'Formateur linguistique', icon: 'book-open' },
+  { id: 'lsf', label: 'Langue des Signes (LSF)', icon: 'hand' },
 ];
 
 export const SPECIALTIES = [
-  'Juridique', 'Médical', 'Technique', 'Commerce', 'Affaires',
-  'Diplomatique', 'Conférence', 'Tourisme', 'Littéraire', 'Audiovisuel',
+  'Juridique', 'Médical', 'Commercial', 'Conférence', 'Technique',
+  'Ingénierie', 'Tourisme', 'Diplomatique', 'Finance', 'Audiovisuel',
+  'Littéraire', 'Marketing', 'Scientifique', 'Éducation', 'Immobilier',
 ];
 
 export const DOMAINS = [
   'Affaires', 'Médical', 'Juridique', 'Technique', 'Conférence',
-  'Diplomatique', 'Tourisme', 'Éducation', 'Autre',
+  'Diplomatique', 'Tourisme', 'Éducation', 'Ingénierie', 'Finance',
+  'Scientifique', 'Marketing', 'Autre',
+];
+
+export const TARGET_AUDIENCES = [
+  { id: 'entreprise', label: 'Entreprise', icon: 'briefcase' },
+  { id: 'tourisme', label: 'Office de tourisme / Agence', icon: 'compass' },
+  { id: 'particulier', label: 'Particulier', icon: 'user' },
 ];

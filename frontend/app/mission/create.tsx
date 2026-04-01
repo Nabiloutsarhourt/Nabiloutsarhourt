@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, FONTS, DOMAINS, LANGUAGES } from '../../src/constants/theme';
+import { COLORS, FONTS, DOMAINS, LANGUAGES, SERVICE_TYPES, TARGET_AUDIENCES } from '../../src/constants/theme';
 import { apiFetch } from '../../src/utils/api';
 import { Feather } from '@expo/vector-icons';
 
@@ -15,41 +15,46 @@ export default function CreateMission() {
   const [location, setLocation] = useState('');
   const [date, setDate] = useState('');
   const [domain, setDomain] = useState('');
+  const [serviceType, setServiceType] = useState('');
+  const [targetAudience, setTargetAudience] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showSourcePicker, setShowSourcePicker] = useState(false);
-  const [showTargetPicker, setShowTargetPicker] = useState(false);
-  const [showDomainPicker, setShowDomainPicker] = useState(false);
+  const [showPicker, setShowPicker] = useState<string | null>(null);
 
   const handleCreate = async () => {
-    if (!title || !description || !sourceLang || !targetLang || !location || !date || !domain) {
-      Alert.alert('Erreur', 'Veuillez remplir tous les champs');
+    if (!title || !description || !sourceLang || !targetLang || !location || !date || !domain || !serviceType) {
+      Alert.alert('Erreur', 'Veuillez remplir tous les champs obligatoires');
       return;
     }
     setLoading(true);
     try {
       await apiFetch('/api/missions', {
         method: 'POST',
-        body: JSON.stringify({ title, description, source_language: sourceLang, target_language: targetLang, location, date, domain }),
+        body: JSON.stringify({ title, description, source_language: sourceLang, target_language: targetLang, location, date, domain, service_type: serviceType, target_audience: targetAudience }),
       });
       Alert.alert('Succès', 'Mission créée avec succès', [{ text: 'OK', onPress: () => router.back() }]);
     } catch (err: any) { Alert.alert('Erreur', err.message); }
     finally { setLoading(false); }
   };
 
-  const renderPicker = (items: string[], selected: string, onSelect: (v: string) => void, onClose: () => void) => (
+  const renderPicker = (items: { id: string; label: string }[] | string[], selected: string, onSelect: (v: string) => void) => (
     <View style={styles.pickerOverlay}>
+      <TouchableOpacity style={styles.pickerBg} onPress={() => setShowPicker(null)} activeOpacity={1} />
       <View style={styles.pickerSheet}>
         <View style={styles.pickerHeader}>
           <Text style={styles.pickerTitle}>Choisir</Text>
-          <TouchableOpacity onPress={onClose}><Feather name="x" size={24} color={COLORS.textPrimary} /></TouchableOpacity>
+          <TouchableOpacity onPress={() => setShowPicker(null)}><Feather name="x" size={24} color={COLORS.textPrimary} /></TouchableOpacity>
         </View>
         <ScrollView style={styles.pickerScroll}>
-          {items.map((item) => (
-            <TouchableOpacity key={item} style={[styles.pickerItem, selected === item && styles.pickerItemActive]} onPress={() => { onSelect(item); onClose(); }}>
-              <Text style={[styles.pickerItemText, selected === item && styles.pickerItemTextActive]}>{item}</Text>
-              {selected === item && <Feather name="check" size={18} color={COLORS.primary} />}
-            </TouchableOpacity>
-          ))}
+          {items.map((item) => {
+            const id = typeof item === 'string' ? item : item.id;
+            const label = typeof item === 'string' ? item : item.label;
+            return (
+              <TouchableOpacity key={id} style={[styles.pickerItem, selected === id && styles.pickerItemActive]} onPress={() => { onSelect(id); setShowPicker(null); }}>
+                <Text style={[styles.pickerItemText, selected === id && styles.pickerItemTextActive]}>{label}</Text>
+                {selected === id && <Feather name="check" size={18} color={COLORS.primary} />}
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       </View>
     </View>
@@ -67,27 +72,45 @@ export default function CreateMission() {
         </View>
 
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          {/* Service type selection */}
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>TITRE</Text>
+            <Text style={styles.label}>TYPE DE SERVICE *</Text>
+            <View style={styles.chipGrid}>
+              {SERVICE_TYPES.map(st => (
+                <TouchableOpacity
+                  key={st.id}
+                  testID={`service-type-${st.id}`}
+                  style={[styles.serviceChip, serviceType === st.id && styles.serviceChipActive]}
+                  onPress={() => setServiceType(st.id)}
+                >
+                  <Feather name={st.icon as any} size={16} color={serviceType === st.id ? COLORS.textInverse : COLORS.primary} />
+                  <Text style={[styles.serviceChipText, serviceType === st.id && styles.serviceChipTextActive]}>{st.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>TITRE *</Text>
             <TextInput testID="create-title-input" style={styles.input} value={title} onChangeText={setTitle} placeholder="Ex: Traduction réunion d'affaires" placeholderTextColor={COLORS.textSecondary} />
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>DESCRIPTION</Text>
+            <Text style={styles.label}>DESCRIPTION *</Text>
             <TextInput testID="create-desc-input" style={[styles.input, styles.textArea]} value={description} onChangeText={setDescription} placeholder="Décrivez votre besoin en détail..." placeholderTextColor={COLORS.textSecondary} multiline numberOfLines={4} textAlignVertical="top" />
           </View>
 
           <View style={styles.row}>
             <View style={[styles.inputGroup, { flex: 1 }]}>
-              <Text style={styles.label}>LANGUE SOURCE</Text>
-              <TouchableOpacity testID="create-source-lang" style={styles.selectBtn} onPress={() => setShowSourcePicker(true)}>
+              <Text style={styles.label}>LANGUE SOURCE *</Text>
+              <TouchableOpacity testID="create-source-lang" style={styles.selectBtn} onPress={() => setShowPicker('source')}>
                 <Text style={styles.selectText}>{sourceLang || 'Choisir'}</Text>
                 <Feather name="chevron-down" size={18} color={COLORS.textSecondary} />
               </TouchableOpacity>
             </View>
             <View style={[styles.inputGroup, { flex: 1 }]}>
-              <Text style={styles.label}>LANGUE CIBLE</Text>
-              <TouchableOpacity testID="create-target-lang" style={styles.selectBtn} onPress={() => setShowTargetPicker(true)}>
+              <Text style={styles.label}>LANGUE CIBLE *</Text>
+              <TouchableOpacity testID="create-target-lang" style={styles.selectBtn} onPress={() => setShowPicker('target')}>
                 <Text style={styles.selectText}>{targetLang || 'Choisir'}</Text>
                 <Feather name="chevron-down" size={18} color={COLORS.textSecondary} />
               </TouchableOpacity>
@@ -95,21 +118,38 @@ export default function CreateMission() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>LIEU</Text>
+            <Text style={styles.label}>LIEU *</Text>
             <TextInput testID="create-location-input" style={styles.input} value={location} onChangeText={setLocation} placeholder="Ex: Paris - La Défense" placeholderTextColor={COLORS.textSecondary} />
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>DATE</Text>
+            <Text style={styles.label}>DATE *</Text>
             <TextInput testID="create-date-input" style={styles.input} value={date} onChangeText={setDate} placeholder="AAAA-MM-JJ" placeholderTextColor={COLORS.textSecondary} />
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>DOMAINE</Text>
-            <TouchableOpacity testID="create-domain-select" style={styles.selectBtn} onPress={() => setShowDomainPicker(true)}>
+            <Text style={styles.label}>DOMAINE *</Text>
+            <TouchableOpacity testID="create-domain-select" style={styles.selectBtn} onPress={() => setShowPicker('domain')}>
               <Text style={styles.selectText}>{domain || 'Choisir un domaine'}</Text>
               <Feather name="chevron-down" size={18} color={COLORS.textSecondary} />
             </TouchableOpacity>
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>VOUS ÊTES</Text>
+            <View style={styles.chipRow}>
+              {TARGET_AUDIENCES.map(ta => (
+                <TouchableOpacity
+                  key={ta.id}
+                  testID={`audience-${ta.id}`}
+                  style={[styles.audienceChip, targetAudience === ta.id && styles.audienceChipActive]}
+                  onPress={() => setTargetAudience(ta.id)}
+                >
+                  <Feather name={ta.icon as any} size={14} color={targetAudience === ta.id ? COLORS.textInverse : COLORS.textPrimary} />
+                  <Text style={[styles.audienceChipText, targetAudience === ta.id && styles.audienceChipTextActive]}>{ta.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
 
           <TouchableOpacity testID="create-mission-submit" style={[styles.submitBtn, loading && { opacity: 0.7 }]} onPress={handleCreate} disabled={loading} activeOpacity={0.85}>
@@ -117,9 +157,9 @@ export default function CreateMission() {
           </TouchableOpacity>
         </ScrollView>
 
-        {showSourcePicker && renderPicker(LANGUAGES, sourceLang, setSourceLang, () => setShowSourcePicker(false))}
-        {showTargetPicker && renderPicker(LANGUAGES, targetLang, setTargetLang, () => setShowTargetPicker(false))}
-        {showDomainPicker && renderPicker(DOMAINS, domain, setDomain, () => setShowDomainPicker(false))}
+        {showPicker === 'source' && renderPicker(LANGUAGES, sourceLang, setSourceLang)}
+        {showPicker === 'target' && renderPicker(LANGUAGES, targetLang, setTargetLang)}
+        {showPicker === 'domain' && renderPicker(DOMAINS, domain, setDomain)}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -138,9 +178,20 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 16 },
   selectBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: COLORS.primary, paddingVertical: 14 },
   selectText: { fontFamily: FONTS.body, fontSize: 16, color: COLORS.textPrimary },
+  chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  serviceChip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12 },
+  serviceChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  serviceChipText: { fontFamily: FONTS.bodyMedium, fontSize: 13, color: COLORS.textPrimary },
+  serviceChipTextActive: { color: COLORS.textInverse },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  audienceChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: 100, paddingHorizontal: 14, paddingVertical: 10 },
+  audienceChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  audienceChipText: { fontFamily: FONTS.bodyMedium, fontSize: 13, color: COLORS.textPrimary },
+  audienceChipTextActive: { color: COLORS.textInverse },
   submitBtn: { backgroundColor: COLORS.primary, borderRadius: 4, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   submitText: { fontFamily: FONTS.bodySemiBold, fontSize: 16, color: COLORS.textInverse },
-  pickerOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  pickerOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'flex-end', zIndex: 100 },
+  pickerBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)' },
   pickerSheet: { backgroundColor: COLORS.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, maxHeight: '60%' },
   pickerHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   pickerTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 18, color: COLORS.textPrimary },

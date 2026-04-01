@@ -101,6 +101,12 @@ export default function LoginScreen() {
             <TouchableOpacity testID="login-demo-interpreter" onPress={() => { setEmail('jean@demo.fr'); setPassword('demo123'); }}>
               <Text style={styles.demoText}>Interprète : jean@demo.fr</Text>
             </TouchableOpacity>
+            <TouchableOpacity testID="login-demo-lsf" onPress={() => { setEmail('clara@demo.fr'); setPassword('demo123'); }}>
+              <Text style={styles.demoText}>LSF : clara@demo.fr</Text>
+            </TouchableOpacity>
+            <TouchableOpacity testID="login-demo-guide" onPress={() => { setEmail('pierre@demo.fr'); setPassword('demo123'); }}>
+              <Text style={styles.demoText}>Guide : pierre@demo.fr</Text>
+            </TouchableOpacity>
             <Text style={styles.demoPassword}>Mot de passe : demo123</Text>
           </View>
         </ScrollView>

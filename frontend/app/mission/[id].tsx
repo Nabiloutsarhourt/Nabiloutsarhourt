@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, TextInput, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, FONTS } from '../../src/constants/theme';
+import { COLORS, FONTS, SERVICE_TYPES } from '../../src/constants/theme';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { apiFetch } from '../../src/utils/api';
 import { Feather } from '@expo/vector-icons';
@@ -87,6 +87,13 @@ export default function MissionDetail() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.langPair}>{mission.source_language} → {mission.target_language}</Text>
         <Text style={styles.title}>{mission.title}</Text>
+
+        {mission.service_type ? (
+          <View style={styles.serviceTag}>
+            <Feather name={SERVICE_TYPES.find(s => s.id === mission.service_type)?.icon as any || 'globe'} size={14} color={COLORS.primary} />
+            <Text style={styles.serviceTagText}>{SERVICE_TYPES.find(s => s.id === mission.service_type)?.label || mission.service_type}</Text>
+          </View>
+        ) : null}
 
         <View style={styles.metaSection}>
           <View style={styles.metaRow}>
@@ -193,7 +200,9 @@ const styles = StyleSheet.create({
   topTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 16, color: COLORS.textPrimary },
   scroll: { paddingHorizontal: 24, paddingBottom: 48 },
   langPair: { fontFamily: FONTS.heading, fontSize: 28, color: COLORS.primary, letterSpacing: -1, marginBottom: 8 },
-  title: { fontFamily: FONTS.bodySemiBold, fontSize: 20, color: COLORS.textPrimary, lineHeight: 28, marginBottom: 24 },
+  title: { fontFamily: FONTS.bodySemiBold, fontSize: 20, color: COLORS.textPrimary, lineHeight: 28, marginBottom: 16 },
+  serviceTag: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(26,43,76,0.08)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 100, alignSelf: 'flex-start', marginBottom: 20 },
+  serviceTagText: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: COLORS.primary },
   metaSection: { gap: 12, marginBottom: 24 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   metaText: { fontFamily: FONTS.body, fontSize: 15, color: COLORS.textPrimary },

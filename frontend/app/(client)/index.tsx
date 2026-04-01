@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, RefreshControl } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, FONTS } from '../../src/constants/theme';
+import { COLORS, FONTS, SERVICE_TYPES } from '../../src/constants/theme';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { apiFetch } from '../../src/utils/api';
 import { Feather } from '@expo/vector-icons';
@@ -44,6 +44,12 @@ export default function ClientHome() {
         </View>
       </View>
       <Text style={styles.cardTitle}>{item.title}</Text>
+      {item.service_type ? (
+        <View style={styles.serviceTag}>
+          <Feather name={SERVICE_TYPES.find(s => s.id === item.service_type)?.icon as any || 'globe'} size={12} color={COLORS.primary} />
+          <Text style={styles.serviceTagText}>{SERVICE_TYPES.find(s => s.id === item.service_type)?.label || item.service_type}</Text>
+        </View>
+      ) : null}
       <View style={styles.cardMeta}>
         <View style={styles.metaItem}>
           <Feather name="map-pin" size={14} color={COLORS.textSecondary} />
@@ -119,7 +125,9 @@ const styles = StyleSheet.create({
   statusText: { fontFamily: FONTS.bodySemiBold, fontSize: 11 },
   statusTextOpen: { color: COLORS.success },
   statusTextClosed: { color: COLORS.warning },
-  cardTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 16, color: COLORS.textPrimary, marginBottom: 12 },
+  cardTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 16, color: COLORS.textPrimary, marginBottom: 8 },
+  serviceTag: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(26,43,76,0.08)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 100, alignSelf: 'flex-start', marginBottom: 12 },
+  serviceTagText: { fontFamily: FONTS.bodySemiBold, fontSize: 11, color: COLORS.primary },
   cardMeta: { flexDirection: 'row', gap: 20, marginBottom: 16 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metaText: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.textSecondary },

@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, FONTS } from '../../src/constants/theme';
+import { COLORS, FONTS, SERVICE_TYPES } from '../../src/constants/theme';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { apiFetch } from '../../src/utils/api';
 import { Feather } from '@expo/vector-icons';
@@ -75,6 +75,12 @@ export default function InterpreterHome() {
                 </View>
               </View>
               <Text style={styles.cardTitle}>{item.title}</Text>
+              {item.service_type ? (
+                <View style={styles.serviceTag}>
+                  <Feather name={SERVICE_TYPES.find(s => s.id === item.service_type)?.icon as any || 'globe'} size={12} color={COLORS.primary} />
+                  <Text style={styles.serviceTagText}>{SERVICE_TYPES.find(s => s.id === item.service_type)?.label || item.service_type}</Text>
+                </View>
+              ) : null}
               <Text style={styles.cardDesc} numberOfLines={2}>{item.description}</Text>
               <View style={styles.cardMeta}>
                 <View style={styles.metaItem}>
@@ -121,6 +127,8 @@ const styles = StyleSheet.create({
   domainBadge: { backgroundColor: '#F0F1F3', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 100 },
   domainText: { fontFamily: FONTS.bodySemiBold, fontSize: 12, color: COLORS.primary },
   cardTitle: { fontFamily: FONTS.bodySemiBold, fontSize: 16, color: COLORS.textPrimary, marginBottom: 8 },
+  serviceTag: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(26,43,76,0.08)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 100, alignSelf: 'flex-start', marginBottom: 8 },
+  serviceTagText: { fontFamily: FONTS.bodySemiBold, fontSize: 11, color: COLORS.primary },
   cardDesc: { fontFamily: FONTS.body, fontSize: 14, color: COLORS.textSecondary, lineHeight: 20, marginBottom: 16 },
   cardMeta: { flexDirection: 'row', gap: 20, marginBottom: 16 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

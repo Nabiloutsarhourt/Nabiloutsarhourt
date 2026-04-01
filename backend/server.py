@@ -47,6 +47,10 @@ class UserRegister(BaseModel):
     name: str
     role: str  # "client" or "interpreter"
     phone: Optional[str] = None
+    siret: Optional[str] = None
+    company_name: Optional[str] = None
+    can_invoice: Optional[bool] = False
+    client_type: Optional[str] = None  # "entreprise", "tourisme", "particulier"
 
 class UserLogin(BaseModel):
     email: str
@@ -58,6 +62,10 @@ class UserResponse(BaseModel):
     name: str
     role: str
     phone: Optional[str] = None
+    siret: Optional[str] = None
+    company_name: Optional[str] = None
+    can_invoice: Optional[bool] = False
+    client_type: Optional[str] = None
     created_at: str
 
 class TokenResponse(BaseModel):
@@ -68,11 +76,16 @@ class TokenResponse(BaseModel):
 class InterpreterProfileUpdate(BaseModel):
     languages: Optional[List[str]] = None
     specialties: Optional[List[str]] = None
+    service_types: Optional[List[str]] = None
+    target_audiences: Optional[List[str]] = None
     bio: Optional[str] = None
     location: Optional[str] = None
     experience_years: Optional[int] = None
     hourly_rate: Optional[float] = None
     availability: Optional[List[str]] = None
+    siret: Optional[str] = None
+    company_name: Optional[str] = None
+    can_invoice: Optional[bool] = None
 
 class InterpreterProfileResponse(BaseModel):
     id: str
@@ -82,6 +95,8 @@ class InterpreterProfileResponse(BaseModel):
     phone: Optional[str] = None
     languages: List[str] = []
     specialties: List[str] = []
+    service_types: List[str] = []
+    target_audiences: List[str] = []
     bio: str = ""
     location: str = ""
     experience_years: int = 0
@@ -91,6 +106,9 @@ class InterpreterProfileResponse(BaseModel):
     badge_verified: bool = False
     rating_avg: float = 0.0
     rating_count: int = 0
+    siret: str = ""
+    company_name: str = ""
+    can_invoice: bool = False
     created_at: str = ""
 
 class MissionCreate(BaseModel):
@@ -101,6 +119,8 @@ class MissionCreate(BaseModel):
     location: str
     date: str
     domain: str
+    service_type: str = ""
+    target_audience: str = ""
 
 class MissionResponse(BaseModel):
     id: str
@@ -113,6 +133,8 @@ class MissionResponse(BaseModel):
     location: str
     date: str
     domain: str
+    service_type: str = ""
+    target_audience: str = ""
     status: str
     responses_count: int = 0
     created_at: str
@@ -207,6 +229,10 @@ async def register(data: UserRegister):
         "name": data.name,
         "role": data.role,
         "phone": data.phone or "",
+        "siret": data.siret or "",
+        "company_name": data.company_name or "",
+        "can_invoice": data.can_invoice or False,
+        "client_type": data.client_type or "",
         "created_at": now
     }
     await db.users.insert_one(user_doc)
@@ -217,6 +243,8 @@ async def register(data: UserRegister):
             "user_id": user_id,
             "languages": [],
             "specialties": [],
+            "service_types": [],
+            "target_audiences": [],
             "bio": "",
             "location": "",
             "experience_years": 0,
@@ -226,6 +254,9 @@ async def register(data: UserRegister):
             "badge_verified": False,
             "rating_avg": 0.0,
             "rating_count": 0,
+            "siret": data.siret or "",
+            "company_name": data.company_name or "",
+            "can_invoice": data.can_invoice or False,
             "created_at": now
         }
         await db.interpreter_profiles.insert_one(profile_doc)
@@ -233,7 +264,7 @@ async def register(data: UserRegister):
     token = create_token(user_id)
     return TokenResponse(
         access_token=token,
-        user=UserResponse(id=user_id, email=data.email, name=data.name, role=data.role, phone=data.phone, created_at=now)
+        user=UserResponse(id=user_id, email=data.email, name=data.name, role=data.role, phone=data.phone, siret=data.siret, company_name=data.company_name, can_invoice=data.can_invoice, client_type=data.client_type, created_at=now)
     )
 
 @api_router.post("/auth/login", response_model=TokenResponse)
@@ -245,12 +276,12 @@ async def login(data: UserLogin):
     token = create_token(user["id"])
     return TokenResponse(
         access_token=token,
-        user=UserResponse(id=user["id"], email=user["email"], name=user["name"], role=user["role"], phone=user.get("phone"), created_at=user["created_at"])
+        user=UserResponse(id=user["id"], email=user["email"], name=user["name"], role=user["role"], phone=user.get("phone"), siret=user.get("siret"), company_name=user.get("company_name"), can_invoice=user.get("can_invoice", False), client_type=user.get("client_type"), created_at=user["created_at"])
     )
 
 @api_router.get("/auth/me", response_model=UserResponse)
 async def get_me(user=Depends(get_current_user)):
-    return UserResponse(id=user["id"], email=user["email"], name=user["name"], role=user["role"], phone=user.get("phone"), created_at=user["created_at"])
+    return UserResponse(id=user["id"], email=user["email"], name=user["name"], role=user["role"], phone=user.get("phone"), siret=user.get("siret"), company_name=user.get("company_name"), can_invoice=user.get("can_invoice", False), client_type=user.get("client_type"), created_at=user["created_at"])
 
 # ──────────────── MISSIONS ────────────────
 
@@ -272,6 +303,8 @@ async def create_mission(data: MissionCreate, user=Depends(get_current_user)):
         "location": data.location,
         "date": data.date,
         "domain": data.domain,
+        "service_type": data.service_type or "",
+        "target_audience": data.target_audience or "",
         "status": "open",
         "responses_count": 0,
         "created_at": now
@@ -280,12 +313,16 @@ async def create_mission(data: MissionCreate, user=Depends(get_current_user)):
     return MissionResponse(**{k: v for k, v in mission_doc.items() if k != "_id"})
 
 @api_router.get("/missions", response_model=List[MissionResponse])
-async def get_missions(status: Optional[str] = None, user=Depends(get_current_user)):
+async def get_missions(status: Optional[str] = None, service_type: Optional[str] = None, domain: Optional[str] = None, user=Depends(get_current_user)):
     query = {}
     if status:
         query["status"] = status
+    if service_type:
+        query["service_type"] = service_type
+    if domain:
+        query["domain"] = domain
     missions = await db.missions.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
-    return [MissionResponse(**m) for m in missions]
+    return [MissionResponse(**{k: v for k, v in m.items() if k in MissionResponse.__fields__}) for m in missions]
 
 @api_router.get("/missions/mine", response_model=List[MissionResponse])
 async def get_my_missions(user=Depends(get_current_user)):
@@ -372,6 +409,7 @@ async def get_interpreters(
     language: Optional[str] = None,
     specialty: Optional[str] = None,
     location: Optional[str] = None,
+    service_type: Optional[str] = None,
     user=Depends(get_current_user)
 ):
     query = {}
@@ -381,6 +419,8 @@ async def get_interpreters(
         query["specialties"] = {"$in": [specialty]}
     if location:
         query["location"] = {"$regex": location, "$options": "i"}
+    if service_type:
+        query["service_types"] = {"$in": [service_type]}
     
     # Only show subscribed interpreters
     query["subscription_plan"] = {"$ne": "none"}
@@ -397,26 +437,34 @@ async def get_interpreters(
     for p in profiles:
         user_doc = await db.users.find_one({"id": p["user_id"]}, {"_id": 0})
         if user_doc:
-            result.append(InterpreterProfileResponse(
-                id=p["id"],
-                user_id=p["user_id"],
-                name=user_doc["name"],
-                email=user_doc["email"],
-                phone=user_doc.get("phone"),
-                languages=p.get("languages", []),
-                specialties=p.get("specialties", []),
-                bio=p.get("bio", ""),
-                location=p.get("location", ""),
-                experience_years=p.get("experience_years", 0),
-                hourly_rate=p.get("hourly_rate", 0.0),
-                availability=p.get("availability", []),
-                subscription_plan=p.get("subscription_plan", "none"),
-                badge_verified=p.get("badge_verified", False),
-                rating_avg=p.get("rating_avg", 0.0),
-                rating_count=p.get("rating_count", 0),
-                created_at=p.get("created_at", "")
-            ))
+            result.append(_build_profile_response(p, user_doc))
     return result
+
+def _build_profile_response(p: dict, user_doc: dict) -> InterpreterProfileResponse:
+    return InterpreterProfileResponse(
+        id=p["id"],
+        user_id=p["user_id"],
+        name=user_doc["name"],
+        email=user_doc["email"],
+        phone=user_doc.get("phone"),
+        languages=p.get("languages", []),
+        specialties=p.get("specialties", []),
+        service_types=p.get("service_types", []),
+        target_audiences=p.get("target_audiences", []),
+        bio=p.get("bio", ""),
+        location=p.get("location", ""),
+        experience_years=p.get("experience_years", 0),
+        hourly_rate=p.get("hourly_rate", 0.0),
+        availability=p.get("availability", []),
+        subscription_plan=p.get("subscription_plan", "none"),
+        badge_verified=p.get("badge_verified", False),
+        rating_avg=p.get("rating_avg", 0.0),
+        rating_count=p.get("rating_count", 0),
+        siret=p.get("siret", ""),
+        company_name=p.get("company_name", ""),
+        can_invoice=p.get("can_invoice", False),
+        created_at=p.get("created_at", "")
+    )
 
 @api_router.get("/interpreters/{interpreter_id}", response_model=InterpreterProfileResponse)
 async def get_interpreter(interpreter_id: str, user=Depends(get_current_user)):
@@ -426,25 +474,7 @@ async def get_interpreter(interpreter_id: str, user=Depends(get_current_user)):
     user_doc = await db.users.find_one({"id": profile["user_id"]}, {"_id": 0})
     if not user_doc:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
-    return InterpreterProfileResponse(
-        id=profile["id"],
-        user_id=profile["user_id"],
-        name=user_doc["name"],
-        email=user_doc["email"],
-        phone=user_doc.get("phone"),
-        languages=profile.get("languages", []),
-        specialties=profile.get("specialties", []),
-        bio=profile.get("bio", ""),
-        location=profile.get("location", ""),
-        experience_years=profile.get("experience_years", 0),
-        hourly_rate=profile.get("hourly_rate", 0.0),
-        availability=profile.get("availability", []),
-        subscription_plan=profile.get("subscription_plan", "none"),
-        badge_verified=profile.get("badge_verified", False),
-        rating_avg=profile.get("rating_avg", 0.0),
-        rating_count=profile.get("rating_count", 0),
-        created_at=profile.get("created_at", "")
-    )
+    return _build_profile_response(profile, user_doc)
 
 @api_router.put("/interpreters/profile", response_model=InterpreterProfileResponse)
 async def update_interpreter_profile(data: InterpreterProfileUpdate, user=Depends(get_current_user)):
@@ -456,25 +486,7 @@ async def update_interpreter_profile(data: InterpreterProfileUpdate, user=Depend
         await db.interpreter_profiles.update_one({"user_id": user["id"]}, {"$set": update_data})
     
     profile = await db.interpreter_profiles.find_one({"user_id": user["id"]}, {"_id": 0})
-    return InterpreterProfileResponse(
-        id=profile["id"],
-        user_id=profile["user_id"],
-        name=user["name"],
-        email=user["email"],
-        phone=user.get("phone"),
-        languages=profile.get("languages", []),
-        specialties=profile.get("specialties", []),
-        bio=profile.get("bio", ""),
-        location=profile.get("location", ""),
-        experience_years=profile.get("experience_years", 0),
-        hourly_rate=profile.get("hourly_rate", 0.0),
-        availability=profile.get("availability", []),
-        subscription_plan=profile.get("subscription_plan", "none"),
-        badge_verified=profile.get("badge_verified", False),
-        rating_avg=profile.get("rating_avg", 0.0),
-        rating_count=profile.get("rating_count", 0),
-        created_at=profile.get("created_at", "")
-    )
+    return _build_profile_response(profile, user)
 
 # ──────────────── SUBSCRIPTIONS ────────────────
 
@@ -687,15 +699,19 @@ async def seed_data():
     await db.users.insert_one({
         "id": client_id, "email": "client@demo.fr",
         "password_hash": pwd_context.hash("demo123"),
-        "name": "Marie Dupont", "role": "client", "phone": "+33612345678", "created_at": now
+        "name": "Marie Dupont", "role": "client", "phone": "+33612345678",
+        "client_type": "entreprise", "siret": "", "company_name": "Dupont & Associés",
+        "can_invoice": False, "created_at": now
     })
     
     # Create demo interpreters
     interpreters_data = [
-        {"name": "Jean Martin", "email": "jean@demo.fr", "languages": ["Français", "Anglais", "Espagnol"], "specialties": ["Juridique", "Médical"], "bio": "Interprète certifié avec 10 ans d'expérience en traduction juridique et médicale.", "location": "Paris", "experience_years": 10, "hourly_rate": 65.0, "plan": "premium"},
-        {"name": "Sophie Laurent", "email": "sophie@demo.fr", "languages": ["Français", "Allemand", "Italien"], "specialties": ["Technique", "Commerce"], "bio": "Spécialisée dans la traduction technique et commerciale pour les entreprises.", "location": "Lyon", "experience_years": 7, "hourly_rate": 55.0, "plan": "pro"},
-        {"name": "Ahmed Benali", "email": "ahmed@demo.fr", "languages": ["Français", "Arabe", "Anglais"], "specialties": ["Diplomatique", "Conférence"], "bio": "Interprète de conférence certifié, spécialisé en relations internationales.", "location": "Marseille", "experience_years": 12, "hourly_rate": 75.0, "plan": "premium"},
-        {"name": "Yuki Tanaka", "email": "yuki@demo.fr", "languages": ["Français", "Japonais", "Anglais"], "specialties": ["Technique", "Affaires"], "bio": "Bilingue franco-japonaise, experte en traduction d'affaires et technique.", "location": "Paris", "experience_years": 5, "hourly_rate": 60.0, "plan": "basic"},
+        {"name": "Jean Martin", "email": "jean@demo.fr", "languages": ["Français", "Anglais", "Espagnol"], "specialties": ["Juridique", "Médical"], "service_types": ["interpretation", "assermentee", "traduction"], "target_audiences": ["entreprise", "particulier"], "bio": "Interprète assermenté avec 10 ans d'expérience en traduction juridique et médicale. Certifié près la Cour d'Appel de Paris.", "location": "Paris", "experience_years": 10, "hourly_rate": 65.0, "plan": "premium", "siret": "123 456 789 00012", "company_name": "Martin Traductions"},
+        {"name": "Sophie Laurent", "email": "sophie@demo.fr", "languages": ["Français", "Allemand", "Italien"], "specialties": ["Technique", "Commercial", "Ingénierie"], "service_types": ["traduction", "interpretation", "formateur"], "target_audiences": ["entreprise", "tourisme"], "bio": "Spécialisée dans la traduction technique et commerciale. Formatrice en allemand des affaires pour les entreprises.", "location": "Lyon", "experience_years": 7, "hourly_rate": 55.0, "plan": "pro", "siret": "987 654 321 00034", "company_name": "SL Langues"},
+        {"name": "Ahmed Benali", "email": "ahmed@demo.fr", "languages": ["Français", "Arabe", "Anglais"], "specialties": ["Diplomatique", "Conférence", "Commercial"], "service_types": ["interpretation", "guide", "traduction"], "target_audiences": ["entreprise", "tourisme", "particulier"], "bio": "Interprète de conférence certifié AIIC, spécialisé en relations internationales et accompagnement de délégations.", "location": "Marseille", "experience_years": 12, "hourly_rate": 75.0, "plan": "premium", "siret": "456 789 012 00056", "company_name": "Benali Consulting"},
+        {"name": "Yuki Tanaka", "email": "yuki@demo.fr", "languages": ["Français", "Japonais", "Anglais"], "specialties": ["Technique", "Commercial", "Tourisme"], "service_types": ["traduction", "interpretation", "guide"], "target_audiences": ["entreprise", "tourisme", "particulier"], "bio": "Bilingue franco-japonaise, experte en traduction d'affaires et guide interprète pour les délégations japonaises.", "location": "Paris", "experience_years": 5, "hourly_rate": 60.0, "plan": "basic", "siret": "", "company_name": ""},
+        {"name": "Clara Moretti", "email": "clara@demo.fr", "languages": ["Français", "LSF (Langue des Signes)", "Italien"], "specialties": ["Médical", "Éducation", "Juridique"], "service_types": ["lsf", "interpretation", "formateur"], "target_audiences": ["entreprise", "particulier"], "bio": "Interprète en Langue des Signes Française certifiée. Spécialisée dans l'accessibilité médicale et juridique.", "location": "Bordeaux", "experience_years": 8, "hourly_rate": 70.0, "plan": "pro", "siret": "321 654 987 00078", "company_name": "Signes & Sens"},
+        {"name": "Pierre Duval", "email": "pierre@demo.fr", "languages": ["Français", "Anglais", "Portugais"], "specialties": ["Tourisme", "Commercial", "Marketing"], "service_types": ["guide", "interpretation", "traduction"], "target_audiences": ["tourisme", "particulier"], "bio": "Guide-interprète touristique agréé. 6 ans d'expérience en accompagnement de groupes internationaux à travers la France.", "location": "Nice", "experience_years": 6, "hourly_rate": 50.0, "plan": "pro", "siret": "654 321 098 00090", "company_name": "Duval Tours"},
     ]
     
     interpreter_ids = []
@@ -705,24 +721,33 @@ async def seed_data():
         await db.users.insert_one({
             "id": uid, "email": interp["email"],
             "password_hash": pwd_context.hash("demo123"),
-            "name": interp["name"], "role": "interpreter", "phone": "", "created_at": now
+            "name": interp["name"], "role": "interpreter", "phone": "",
+            "siret": interp.get("siret", ""), "company_name": interp.get("company_name", ""),
+            "can_invoice": bool(interp.get("siret")), "created_at": now
         })
         await db.interpreter_profiles.insert_one({
             "id": str(uuid.uuid4()), "user_id": uid,
             "languages": interp["languages"], "specialties": interp["specialties"],
+            "service_types": interp.get("service_types", []),
+            "target_audiences": interp.get("target_audiences", []),
             "bio": interp["bio"], "location": interp["location"],
             "experience_years": interp["experience_years"], "hourly_rate": interp["hourly_rate"],
             "availability": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"],
             "subscription_plan": interp["plan"], "badge_verified": interp["plan"] == "premium",
             "rating_avg": round(3.5 + (hash(interp["name"]) % 15) / 10, 1), "rating_count": 5 + hash(interp["name"]) % 20,
+            "siret": interp.get("siret", ""), "company_name": interp.get("company_name", ""),
+            "can_invoice": bool(interp.get("siret")),
             "created_at": now
         })
     
     # Create demo missions
     missions_data = [
-        {"title": "Traduction réunion d'affaires", "description": "Besoin d'un interprète pour une réunion avec des partenaires anglais. Durée estimée : 2h.", "source": "Français", "target": "Anglais", "location": "Paris - La Défense", "date": "2026-03-15", "domain": "Affaires"},
-        {"title": "Interprétation conférence médicale", "description": "Conférence internationale sur les innovations médicales. Interprétation simultanée requise.", "source": "Français", "target": "Allemand", "location": "Lyon - Centre de congrès", "date": "2026-03-20", "domain": "Médical"},
-        {"title": "Accompagnement visite usine", "description": "Visite d'une délégation japonaise dans notre usine. Traduction technique requise.", "source": "Français", "target": "Japonais", "location": "Toulouse", "date": "2026-04-01", "domain": "Technique"},
+        {"title": "Traduction réunion d'affaires", "description": "Besoin d'un interprète pour une réunion avec des partenaires anglais. Durée estimée : 2h.", "source": "Français", "target": "Anglais", "location": "Paris - La Défense", "date": "2026-03-15", "domain": "Affaires", "service_type": "interpretation", "target_audience": "entreprise"},
+        {"title": "Traduction assermentée - Acte notarié", "description": "Traduction assermentée d'un acte notarié du français vers l'allemand. Document de 15 pages.", "source": "Français", "target": "Allemand", "location": "Lyon", "date": "2026-03-20", "domain": "Juridique", "service_type": "assermentee", "target_audience": "particulier"},
+        {"title": "Guide touristique - Délégation japonaise", "description": "Accompagnement d'une délégation japonaise pour une visite de 3 jours à Paris (musées, gastronomie, patrimoine).", "source": "Français", "target": "Japonais", "location": "Paris", "date": "2026-04-01", "domain": "Tourisme", "service_type": "guide", "target_audience": "tourisme"},
+        {"title": "Interprétation conférence médicale", "description": "Conférence internationale sur les innovations médicales. Interprétation simultanée requise pour 200 participants.", "source": "Français", "target": "Arabe", "location": "Marseille - Palais des Congrès", "date": "2026-04-10", "domain": "Médical", "service_type": "interpretation", "target_audience": "entreprise"},
+        {"title": "Formation anglais des affaires", "description": "Formation de 5 jours en anglais des affaires pour une équipe de 10 commerciaux.", "source": "Français", "target": "Anglais", "location": "Toulouse", "date": "2026-04-15", "domain": "Commercial", "service_type": "formateur", "target_audience": "entreprise"},
+        {"title": "Interprète LSF - Conférence accessibilité", "description": "Besoin d'un interprète en Langue des Signes pour une conférence sur l'accessibilité numérique.", "source": "Français", "target": "LSF (Langue des Signes)", "location": "Bordeaux - Centre de congrès", "date": "2026-04-20", "domain": "Technique", "service_type": "lsf", "target_audience": "entreprise"},
     ]
     
     for m in missions_data:
@@ -731,6 +756,7 @@ async def seed_data():
             "title": m["title"], "description": m["description"],
             "source_language": m["source"], "target_language": m["target"],
             "location": m["location"], "date": m["date"], "domain": m["domain"],
+            "service_type": m.get("service_type", ""), "target_audience": m.get("target_audience", ""),
             "status": "open", "responses_count": 0, "created_at": now
         })
     

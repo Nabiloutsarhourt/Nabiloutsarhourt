@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, FONTS } from '../../src/constants/theme';
+import { COLORS, FONTS, SERVICE_TYPES } from '../../src/constants/theme';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { apiFetch } from '../../src/utils/api';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -113,6 +113,23 @@ export default function InterpreterDetail() {
           </View>
         </View>
 
+        {profile.service_types?.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>SERVICES PROPOSÉS</Text>
+            <View style={styles.tagsRow}>
+              {profile.service_types.map((st: string, i: number) => {
+                const stInfo = SERVICE_TYPES.find(s => s.id === st);
+                return (
+                  <View key={i} style={[styles.tag, { flexDirection: 'row', gap: 6, backgroundColor: 'rgba(26,43,76,0.08)' }]}>
+                    <Feather name={stInfo?.icon as any || 'globe'} size={12} color={COLORS.primary} />
+                    <Text style={[styles.tagText, { color: COLORS.primary }]}>{stInfo?.label || st}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         {profile.specialties.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>SPÉCIALITÉS</Text>
@@ -139,6 +156,24 @@ export default function InterpreterDetail() {
                 <View key={i} style={[styles.tag, { backgroundColor: '#E8F5E9' }]}><Text style={[styles.tagText, { color: COLORS.success }]}>{d}</Text></View>
               ))}
             </View>
+          </View>
+        )}
+
+        {(profile.siret || profile.company_name) && (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>INFORMATIONS PROFESSIONNELLES</Text>
+            {profile.company_name ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                <Feather name="briefcase" size={16} color={COLORS.textSecondary} />
+                <Text style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.textPrimary }}>{profile.company_name}</Text>
+              </View>
+            ) : null}
+            {profile.siret ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Feather name="check-circle" size={16} color={COLORS.success} />
+                <Text style={{ fontFamily: FONTS.body, fontSize: 14, color: COLORS.textPrimary }}>SIRET : {profile.siret}</Text>
+              </View>
+            ) : null}
           </View>
         )}
 
