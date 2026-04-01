@@ -433,9 +433,14 @@ async def get_interpreters(
     plan_order = {"premium": 3, "pro": 2, "basic": 1, "none": 0}
     profiles.sort(key=lambda p: plan_order.get(p.get("subscription_plan", "none"), 0), reverse=True)
     
+    # Batch fetch all users to avoid N+1 queries
+    user_ids = [p["user_id"] for p in profiles]
+    users_list = await db.users.find({"id": {"$in": user_ids}}, {"_id": 0}).to_list(len(user_ids))
+    users_map = {u["id"]: u for u in users_list}
+    
     result = []
     for p in profiles:
-        user_doc = await db.users.find_one({"id": p["user_id"]}, {"_id": 0})
+        user_doc = users_map.get(p["user_id"])
         if user_doc:
             result.append(_build_profile_response(p, user_doc))
     return result
@@ -557,13 +562,19 @@ async def create_review(data: ReviewCreate, user=Depends(get_current_user)):
     }
     await db.reviews.insert_one(review_doc)
     
-    # Update interpreter rating
-    reviews = await db.reviews.find({"interpreter_id": data.interpreter_id}, {"_id": 0}).to_list(1000)
-    avg_rating = sum(r["rating"] for r in reviews) / len(reviews)
-    await db.interpreter_profiles.update_one(
-        {"user_id": data.interpreter_id},
-        {"$set": {"rating_avg": round(avg_rating, 1), "rating_count": len(reviews)}}
-    )
+    # Update interpreter rating using aggregation pipeline (efficient)
+    pipeline = [
+        {"$match": {"interpreter_id": data.interpreter_id}},
+        {"$group": {"_id": None, "avg_rating": {"$avg": "$rating"}, "count": {"$sum": 1}}}
+    ]
+    agg_result = await db.reviews.aggregate(pipeline).to_list(1)
+    if agg_result:
+        avg_rating = round(agg_result[0]["avg_rating"], 1)
+        count = agg_result[0]["count"]
+        await db.interpreter_profiles.update_one(
+            {"user_id": data.interpreter_id},
+            {"$set": {"rating_avg": avg_rating, "rating_count": count}}
+        )
     
     return ReviewResponse(**{k: v for k, v in review_doc.items() if k != "_id"})
 
@@ -608,10 +619,22 @@ async def get_conversations(user=Depends(get_current_user)):
         ]
     }, {"_id": 0}).sort("last_message_at", -1).to_list(100)
     
+    # Batch fetch all other users to avoid N+1 queries
+    other_ids = []
+    for c in convs:
+        other_id = c["participant_2"] if c["participant_1"] == user["id"] else c["participant_1"]
+        other_ids.append(other_id)
+    
+    if other_ids:
+        other_users = await db.users.find({"id": {"$in": other_ids}}, {"_id": 0}).to_list(len(other_ids))
+        users_map = {u["id"]: u for u in other_users}
+    else:
+        users_map = {}
+    
     result = []
     for c in convs:
         other_id = c["participant_2"] if c["participant_1"] == user["id"] else c["participant_1"]
-        other_user = await db.users.find_one({"id": other_id}, {"_id": 0})
+        other_user = users_map.get(other_id)
         if other_user:
             result.append(ConversationResponse(
                 id=c["id"],
